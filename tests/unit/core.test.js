@@ -174,8 +174,16 @@ describe('typing a round', () => {
   test('finishes when the text matches exactly', () => {
     assert.equal(type(C.newRound('abc'), 'a', 'ab', 'abc').done, true);
   });
-  test('capital letters must match', () => {
-    assert.equal(type(C.newRound('God'), 'god').done, false);
+  test('capital letters must match (a wrong case is a mistake)', () => {
+    const r = type(C.newRound('God'), 'g');
+    assert.equal(r.mistakes, 1);
+  });
+  test('reaching the end finishes the verse, even with mistakes left in it', () => {
+    const r = type(C.newRound('God'), 'g', 'go', 'god');
+    assert.deepEqual([r.done, r.mistakes, C.correctCount(r.typed, r.target)], [true, 1, 2]);
+  });
+  test('not finished until the last character is typed', () => {
+    assert.equal(type(C.newRound('abc'), 'a', 'ab').done, false);
   });
   test('a wrong character counts as a mistake', () => {
     const r = type(C.newRound('abc'), 'a', 'ax');
@@ -243,6 +251,33 @@ describe('computeStats', () => {
   });
 });
 
+describe('tallies (adding up several verses, e.g. a chapter)', () => {
+  const round = (typed, target, keystrokes, mistakes) => ({ typed, target, keystrokes, mistakes });
+
+  test('a tally counts correct characters, keystrokes and mistakes', () => {
+    assert.deepEqual(C.tally(round('aXc', 'abc', 4, 2)), { correct: 2, keystrokes: 4, mistakes: 2 });
+  });
+  test('an empty tally is all zeros', () => {
+    assert.deepEqual(C.emptyTally(), { correct: 0, keystrokes: 0, mistakes: 0 });
+  });
+  test('tallies add together', () => {
+    assert.deepEqual(
+      C.addTally({ correct: 10, keystrokes: 12, mistakes: 2 }, { correct: 5, keystrokes: 5, mistakes: 0 }),
+      { correct: 15, keystrokes: 17, mistakes: 2 },
+    );
+  });
+  test('stats from a tally use the same formulas as a single verse', () => {
+    // 100 correct characters in 30 seconds = 20 words in 0.5 min = 40 wpm; 100/125 = 80%
+    assert.deepEqual(C.statsFromTally({ correct: 100, keystrokes: 125, mistakes: 25 }, 30), { wpm: 40, acc: 80, secs: 30 });
+  });
+  test('a chapter tally gives the overall WPM, not an average of the verses', () => {
+    const v1 = C.tally(round('a'.repeat(50), 'a'.repeat(50), 50, 0));
+    const v2 = C.tally(round('b'.repeat(25), 'b'.repeat(25), 25, 0));
+    // 75 correct characters in 36 seconds = 15 words in 0.6 min = 25 wpm
+    assert.equal(C.statsFromTally(C.addTally(v1, v2), 36).wpm, 25);
+  });
+});
+
 describe('updateBest', () => {
   test('raises the best WPM and counts the verse', () => {
     assert.deepEqual(C.updateBest({ bestWpm: 40, versesDone: 2 }, 55), { bestWpm: 55, versesDone: 3 });
@@ -252,5 +287,8 @@ describe('updateBest', () => {
   });
   test('works with nothing saved yet', () => {
     assert.deepEqual(C.updateBest({}, 30), { bestWpm: 30, versesDone: 1 });
+  });
+  test('a finished chapter counts all of its verses', () => {
+    assert.deepEqual(C.updateBest({ bestWpm: 40, versesDone: 2 }, 35, 5), { bestWpm: 40, versesDone: 7 });
   });
 });

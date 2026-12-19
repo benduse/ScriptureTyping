@@ -33,10 +33,26 @@ test('finishing a verse shows results, and Enter goes to the next verse', async 
   await openGame(page);
   await typeText(page, GEN_1_1);
   await expect(page.locator('#done')).toBeVisible();
+  await expect(page.locator('#rTitle')).toHaveText('Genesis 1:1 complete');
   await expect(page.locator('#rAcc')).toHaveText('100%');
   await page.keyboard.press('Enter');
   await expect(page.locator('#done')).toBeHidden();
   await expect(page.locator('#typer')).toHaveValue('');
+});
+
+test('the timer stops at the end of a verse, even with a mistake left in it', async ({ page }) => {
+  await openGame(page);
+  // Type the whole verse with one wrong letter and no correction.
+  await typeText(page, 'Ix' + GEN_1_1.slice(2), { delay: 15 });
+  await expect(page.locator('#done')).toBeVisible();
+  await expect(page.locator('#rAcc')).not.toHaveText('100%');
+  const wpm = await page.locator('#wpm').textContent();
+  const time = await page.locator('#rTime').textContent();
+  expect(Number(wpm)).toBeGreaterThan(0);
+  await page.waitForTimeout(1500); // the WPM used to sink while the clock kept running
+  await expect(page.locator('#wpm')).toHaveText(wpm);
+  await expect(page.locator('#rWpm')).toHaveText(wpm);
+  await expect(page.locator('#rTime')).toHaveText(time);
 });
 
 test('counts verses typed and saves the best WPM across reloads', async ({ page }) => {
@@ -63,6 +79,37 @@ test('chapter mode goes verse by verse, into the next chapter, then to the end',
   await expect(page.locator('#chapter')).toHaveValue('2');
   await page.click('#skip');
   await expect(page.locator('#ref')).toContainText('end of this translation');
+});
+
+test('chapter mode times the whole chapter and shows results only at the end', async ({ page }) => {
+  await openGame(page);
+  await page.click('#modeChapter');
+  await expect(page.locator('#ref')).toContainText('verse 1 of 2');
+
+  // Verse 1: no results card, straight on to verse 2, and the clock keeps running.
+  await typeText(page, await verseText(page), { delay: 15 });
+  await expect(page.locator('#ref')).toContainText('verse 2 of 2');
+  await expect(page.locator('#done')).toBeHidden();
+  await page.waitForTimeout(1100);
+  expect(Number(await page.locator('#time').textContent().then(t => parseInt(t)))).toBeGreaterThanOrEqual(1);
+
+  // Verse 2 (last): the chapter results appear and stay put.
+  await typeText(page, await verseText(page), { delay: 15 });
+  await expect(page.locator('#done')).toBeVisible();
+  await expect(page.locator('#rTitle')).toHaveText('John 1 complete');
+  await expect(page.locator('#rAcc')).toHaveText('100%');
+  await expect(page.locator('#next')).toHaveText('Next chapter ↵');
+  await expect(page.locator('#versesDone')).toHaveText('2');
+  const wpm = await page.locator('#rWpm').textContent();
+  const secs = parseFloat(await page.locator('#rTime').textContent());
+  expect(secs).toBeGreaterThan(1.5); // the time covers both verses, not just the last one
+  await page.waitForTimeout(1500);
+  await expect(page.locator('#rWpm')).toHaveText(wpm);
+  await expect(page.locator('#wpm')).toHaveText(wpm);
+
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#ref')).toHaveText('John 2:1 · BSB · verse 1 of 1');
+  await expect(page.locator('#time')).toHaveText('0s');
 });
 
 // Regression test for a real bug: switching to chapter mode and quickly picking

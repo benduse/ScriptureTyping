@@ -82,6 +82,7 @@ button { font: inherit; cursor: pointer; }
   display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 24px 40px; padding: 24px;
 }
 .done[hidden] { display: none; }
+.rtitle { flex-basis: 100%; margin: 0; text-align: center; font-weight: 600; color: var(--muted); }
 .big { display: grid; text-align: center; }
 .big b { font: 500 52px/1.05 Spectral, Georgia, serif; color: var(--cover); }
 :root:not([data-theme=light]) .big b { color: light-dark(var(--cover), var(--gold)); }

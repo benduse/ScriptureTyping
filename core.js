@@ -107,6 +107,8 @@
   // Apply the input box's new value to a round. Returns a new round object.
   // New characters count as keystrokes; wrong ones also count as mistakes and
   // stay counted after Backspace. Input past the verse's end is ignored.
+  // The round is done as soon as the last character is typed, right or wrong,
+  // so the clock stops there; leftover mistakes lower accuracy and WPM.
   function applyInput(round, value) {
     if (round.done) return round;
     const typed = String(value).slice(0, round.target.length);
@@ -115,7 +117,7 @@
       keystrokes++;
       if (typed[i] !== round.target[i]) mistakes++;
     }
-    return { ...round, typed, keystrokes, mistakes, done: typed === round.target };
+    return { ...round, typed, keystrokes, mistakes, done: typed.length === round.target.length };
   }
 
   // State of each character: 'c' correct, 'x' wrong, '' not typed yet.
@@ -129,27 +131,37 @@
     return n;
   }
 
+  // A tally is the counts that the stats are built from. Tallies add up, so a
+  // chapter's stats are the sum of its verses' tallies over the chapter's time.
+  function emptyTally() { return { correct: 0, keystrokes: 0, mistakes: 0 }; }
+  function tally(round) {
+    return { correct: correctCount(round.typed, round.target), keystrokes: round.keystrokes, mistakes: round.mistakes };
+  }
+  function addTally(a, b) {
+    return { correct: a.correct + b.correct, keystrokes: a.keystrokes + b.keystrokes, mistakes: a.mistakes + b.mistakes };
+  }
+
   // WPM uses the standard "5 characters = 1 word", counting correct characters only.
   // Under half a second WPM is reported as 0 to avoid absurd numbers.
-  function computeStats(round, secs) {
-    const wpm = secs > 0.5 ? Math.round((correctCount(round.typed, round.target) / 5) / (secs / 60)) : 0;
-    const acc = round.keystrokes
-      ? Math.max(0, Math.round(100 * (round.keystrokes - round.mistakes) / round.keystrokes))
-      : 100;
+  function statsFromTally(t, secs) {
+    const wpm = secs > 0.5 ? Math.round((t.correct / 5) / (secs / 60)) : 0;
+    const acc = t.keystrokes ? Math.max(0, Math.round(100 * (t.keystrokes - t.mistakes) / t.keystrokes)) : 100;
     return { wpm, acc, secs };
   }
 
-  // Saved totals after finishing a verse.
-  function updateBest(saved, wpm) {
+  function computeStats(round, secs) { return statsFromTally(tally(round), secs); }
+
+  // Saved totals after finishing a verse (or a chapter of `verses` verses).
+  function updateBest(saved, wpm, verses = 1) {
     return {
       bestWpm: Math.max(saved.bestWpm || 0, wpm),
-      versesDone: (saved.versesDone || 0) + 1,
+      versesDone: (saved.versesDone || 0) + verses,
     };
   }
 
   return {
     ORIGIN, API, apiUrl, verseText, cleanText, versesOf, sortTranslations, translationLabel,
     chooseTranslation, pickChapter, pickIndex, newRound, applyInput, charStates, correctCount,
-    computeStats, updateBest,
+    emptyTally, tally, addTally, statsFromTally, computeStats, updateBest,
   };
 });
