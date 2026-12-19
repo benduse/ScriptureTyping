@@ -15,7 +15,11 @@
     chapterIndex: 0,
     nextChapterLink: null,
     round: null,             // see C.newRound
-    startedAt: 0,
+    // The clock. Random mode times one verse; chapter mode times the whole chapter.
+    startedAt: 0,            // first keystroke (0 = not started)
+    endedAt: 0,              // when the verse/chapter was finished (0 = still running)
+    doneTally: C.emptyTally(), // verses already finished in this chapter
+    doneCount: 0,
   };
 
   const cache = new Map();   // url -> parsed JSON
@@ -117,11 +121,14 @@
         const verse = await randomVerse();
         if (!isStale(id)) startVerse(verse);
       } else {
+        let newChapter = false;
         if (state.chapterIndex >= state.chapterVerses.length) {
           if (!state.nextChapterLink) { showMessage('You reached the end of this translation. Well done!'); return; }
           if (!await loadChapter(state.nextChapterLink, id)) return;
+          newChapter = true;
         }
-        startVerse(state.chapterVerses[state.chapterIndex]);
+        // Skipping a verse inside a chapter keeps the chapter's clock running.
+        startVerse(state.chapterVerses[state.chapterIndex], { keepClock: !newChapter });
       }
     } catch (e) {
       if (!isStale(id)) showMessage(`Could not load a verse: ${e.message}. Check your connection and press Skip to try again.`, true);
@@ -140,10 +147,16 @@
   }
 
   // ---------- the round ----------
-  function startVerse(v) {
+  // keepClock: carry on timing (the next verse of a chapter); otherwise start fresh.
+  function startVerse(v, { keepClock = false } = {}) {
     state.verse = { ...v, text: C.cleanText(v.raw, $('easyPunct').checked) };
     state.round = C.newRound(state.verse.text);
-    state.startedAt = 0;
+    if (!keepClock) {
+      state.startedAt = 0;
+      state.doneTally = C.emptyTally();
+      state.doneCount = 0;
+    }
+    state.endedAt = 0;
 
     const total = state.mode === 'chapter' ? ` · verse ${state.chapterIndex + 1} of ${state.chapterVerses.length}` : '';
     $('ref').textContent = `${v.bookName} ${v.chapter}:${v.number} · ${state.translation}${total}`;
@@ -176,8 +189,16 @@
     }
   }
 
-  function elapsed() { return state.startedAt ? (performance.now() - state.startedAt) / 1000 : 0; }
-  function numbers() { return C.computeStats(state.round, elapsed()); }
+  // Time stops at endedAt, so the results stay exactly as they were at the finish.
+  function elapsed() {
+    if (!state.startedAt) return 0;
+    return ((state.endedAt || performance.now()) - state.startedAt) / 1000;
+  }
+  // Stats so far: finished verses of this chapter (if any) plus the current verse.
+  function numbers() {
+    const total = state.round ? C.addTally(state.doneTally, C.tally(state.round)) : state.doneTally;
+    return C.statsFromTally(total, elapsed());
+  }
 
   function updateStats() {
     const { secs, wpm, acc } = numbers();
@@ -185,7 +206,7 @@
     $('acc').textContent = acc + '%';
     $('time').textContent = Math.floor(secs) + 's';
   }
-  setInterval(() => { if (state.startedAt && state.round && !state.round.done) updateStats(); }, 250);
+  setInterval(() => { if (state.startedAt && !state.endedAt) updateStats(); }, 250);
 
   function onInput() {
     if (!state.round || state.round.done) return;
@@ -195,20 +216,38 @@
     $('typer').value = state.round.typed;
     paint();
     updateStats();
-    if (state.round.done) finish();
+    if (!state.round.done) return;
+
+    const lastOfChapter = state.chapterIndex + 1 >= state.chapterVerses.length;
+    if (state.mode === 'chapter' && !lastOfChapter) {
+      // Bank this verse and go straight on; the chapter clock keeps running.
+      state.doneTally = C.addTally(state.doneTally, C.tally(state.round));
+      state.doneCount++;
+      state.chapterIndex++;
+      startVerse(state.chapterVerses[state.chapterIndex], { keepClock: true });
+    } else {
+      finish();
+    }
   }
 
+  // End of a verse (random mode) or of a chapter (chapter mode): stop the clock
+  // and show the results, which then stay fixed.
   function finish() {
+    state.endedAt = performance.now();
     const { secs, wpm, acc } = numbers();
+    updateStats();
+    const v = state.verse;
+    const chapter = state.mode === 'chapter';
+    $('rTitle').textContent = chapter ? `${v.bookName} ${v.chapter} complete` : `${v.bookName} ${v.chapter}:${v.number} complete`;
     $('rWpm').textContent = wpm;
     $('rAcc').textContent = acc + '%';
     $('rTime').textContent = secs.toFixed(1) + 's';
-    $('next').textContent = state.mode === 'chapter' && state.chapterIndex + 1 >= state.chapterVerses.length
-      ? 'Next chapter ↵' : 'Next verse ↵';
+    $('next').textContent = chapter ? 'Next chapter ↵' : 'Next verse ↵';
     $('done').hidden = false;
     $('next').focus();
 
-    const best = C.updateBest({ bestWpm: store.get('bestWpm', 0), versesDone: store.get('versesDone', 0) }, wpm);
+    const verses = chapter ? state.doneCount + 1 : 1;
+    const best = C.updateBest({ bestWpm: store.get('bestWpm', 0), versesDone: store.get('versesDone', 0) }, wpm, verses);
     store.set('bestWpm', best.bestWpm);
     store.set('versesDone', best.versesDone);
     showBest();
@@ -219,7 +258,15 @@
     nextVerse();
   }
 
-  function restart() { if (state.verse) startVerse(state.verse); }
+  // Esc / Restart. Random mode: the verse again. Chapter mode: the current verse
+  // again with the chapter clock still running, or, once the chapter is finished,
+  // the whole chapter again.
+  function restart() {
+    if (!state.verse) return;
+    if (state.mode !== 'chapter') return startVerse(state.verse);
+    if (state.endedAt) return startChapterFromPickers();
+    startVerse(state.verse, { keepClock: true });
+  }
 
   // ---------- UI helpers ----------
   function setLoading() {

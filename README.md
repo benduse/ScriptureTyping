@@ -11,13 +11,15 @@ API key, no build step and no backend.
 
 - **Random verse mode:** picks a random chapter from the whole Bible, then a random verse in it.
   Books are weighted by chapter count, so every chapter is about equally likely.
-- **Chapter mode:** choose a book and chapter, then type each verse in order. When the
-  chapter ends, the game moves on to the next one.
+- **Chapter mode:** choose a book and chapter, then type each verse in order. One timer runs
+  for the whole chapter: each verse leads straight into the next, and the results (WPM,
+  accuracy, time) appear when the chapter is finished. Then you can go on to the next chapter.
 - **1,500+ translations:** any translation the API offers. English ones are listed first,
   and the Berean Standard Bible (BSB) is the default.
 - **Live feedback:** correct letters turn dark, mistakes turn red (a missed space gets a wavy
   underline), and a gold cursor shows your place.
-- **Stats:** live words per minute (WPM), accuracy and time, plus a results card after each verse.
+- **Stats:** live words per minute (WPM), accuracy and time. The timer stops when you type the
+  last character, and the results card keeps those numbers until you move on.
 - **Saved progress:** your best WPM, total verses typed, chosen translation and mode are kept
   in the browser's `localStorage`.
 - **Simple punctuation (on by default):** turns curly quotes, en/em dashes and `…` into
@@ -60,9 +62,16 @@ don't need a build command, and the publish directory is the folder itself.
 |----------|---------|
 | WPM      | (correct characters ÷ 5) ÷ minutes elapsed. This is the standard "5 characters = 1 word" rule. |
 | Accuracy | (keystrokes − mistakes) ÷ keystrokes. A mistake still counts after you fix it with Backspace. |
-| Time     | Starts at your first keystroke and stops when the verse matches exactly. |
+| Time     | Starts at your first keystroke. Stops at the last character of the verse (random mode) or of the chapter (chapter mode). |
 
-A verse is complete only when every character matches, punctuation and capital letters included.
+A verse ends when you type its last character, even if a mistake is left in it. Leftover
+mistakes lower your accuracy, and wrong characters don't count toward WPM. Capital letters
+and punctuation must match to count as correct.
+
+In chapter mode the stats cover the whole chapter: all its correct characters over the whole
+chapter's time (not an average of the verses). Skipping a verse leaves it out but keeps the
+clock running. **Esc** restarts the current verse, or, once the chapter is finished, the whole
+chapter.
 
 ## How it uses the API
 
@@ -116,8 +125,8 @@ The game has two layers of tests. Neither one uses the real network.
 
 | Layer | Command | What it covers | Speed |
 |-------|---------|----------------|-------|
-| Unit (54 tests) | `npm run test:unit` | `core.js`: verse parsing, punctuation cleaning, random picks, typing and mistakes, WPM and accuracy, best scores | well under a second |
-| Browser (8 tests) | `npm run test:e2e` | `index.html` + `app.js` in desktop Chromium: the main paths only (loading, API error, typing, results, saved stats, chapter mode, changing translation) plus one regression test | a few seconds |
+| Unit (62 tests) | `npm run test:unit` | `core.js`: verse parsing, punctuation cleaning, random picks, typing and mistakes, WPM and accuracy, best scores | well under a second |
+| Browser (10 tests) | `npm run test:e2e` | `index.html` + `app.js` in desktop Chromium: the main paths only (loading, API error, typing, results, the timer stopping, saved stats, chapter mode and its chapter-long timer, changing translation) plus one regression test | a few seconds |
 
 The unit tests cover the detailed rules. The browser tests are a short smoke check that the
 page still works end to end, so they need little upkeep when you change the layout.

@@ -126,14 +126,14 @@ On Linux, if the browser complains about missing libraries, run
 Then, whenever you want:
 
 ```bash
-npm test                 # everything: 54 unit tests, then 8 browser tests
+npm test                 # everything: 62 unit tests, then 10 browser tests
 npm run test:unit        # only the unit tests (instant)
 npm run test:watch       # rerun unit tests every time you save a file
 npm run test:e2e         # only the browser tests (a few seconds)
 npx playwright test --headed   # watch the browser while the tests run
 ```
 
-You should see `# pass 54`, `# fail 0` and `8 passed`. The tests use a fake copy of the
+You should see `# pass 62`, `# fail 0` and `10 passed`. The tests use a fake copy of the
 Bible API (`tests/fixtures/api/`), so they work offline.
 
 ---
