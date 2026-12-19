@@ -1,0 +1,16 @@
+{
+  "name": "scripture-typing",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A typing game for Bible verses, using the Free Use Bible API.",
+  "scripts": {
+    "start": "node tests/server.js",
+    "test": "npm run test:unit && npm run test:e2e",
+    "test:unit": "node --test \"tests/unit/**/*.test.js\"",
+    "test:watch": "node --test --watch \"tests/unit/**/*.test.js\"",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0"
+  }
+}

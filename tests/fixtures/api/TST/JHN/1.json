@@ -1,0 +1,13 @@
+{
+  "translation": { "id": "TST" },
+  "book": { "id": "JHN", "name": "John", "commonName": "John" },
+  "chapter": {
+    "number": 1,
+    "content": [
+      { "type": "verse", "number": 1, "content": ["Test verse one."] }
+    ],
+    "footnotes": []
+  },
+  "nextChapterApiLink": null,
+  "previousChapterApiLink": null
+}

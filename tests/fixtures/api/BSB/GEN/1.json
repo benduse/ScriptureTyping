@@ -1,0 +1,15 @@
+{
+  "translation": { "id": "BSB" },
+  "book": { "id": "GEN", "name": "Genesis", "commonName": "Genesis" },
+  "chapter": {
+    "number": 1,
+    "content": [
+      { "type": "heading", "content": ["The Creation"] },
+      { "type": "line_break" },
+      { "type": "verse", "number": 1, "content": ["In the beginning God created the heavens and the earth."] }
+    ],
+    "footnotes": []
+  },
+  "nextChapterApiLink": "/api/BSB/JHN/1.json",
+  "previousChapterApiLink": null
+}

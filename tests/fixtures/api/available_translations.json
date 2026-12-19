@@ -1,0 +1,7 @@
+{
+  "translations": [
+    { "id": "fra_tst", "name": "Bible de test", "englishName": "French Test", "shortName": "FRT", "language": "fra", "languageEnglishName": "French" },
+    { "id": "TST", "name": "Test Translation", "englishName": "Test Translation", "shortName": "TST", "language": "eng" },
+    { "id": "BSB", "name": "Berean Standard Bible", "englishName": "Berean Standard Bible", "shortName": "BSB", "language": "eng" }
+  ]
+}

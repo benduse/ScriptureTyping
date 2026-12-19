@@ -1,0 +1,15 @@
+{
+  "translation": { "id": "BSB" },
+  "book": { "id": "JHN", "name": "John", "commonName": "John" },
+  "chapter": {
+    "number": 1,
+    "content": [
+      { "type": "heading", "content": ["The Beginning"] },
+      { "type": "verse", "number": 1, "content": ["In the beginning was the Word.", { "noteId": 0 }] },
+      { "type": "verse", "number": 2, "content": ["He said, \u201cLook\u2014the Lamb of God!\u201d"] }
+    ],
+    "footnotes": []
+  },
+  "nextChapterApiLink": "/api/BSB/JHN/2.json",
+  "previousChapterApiLink": "/api/BSB/GEN/1.json"
+}

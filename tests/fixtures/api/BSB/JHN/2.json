@@ -1,0 +1,13 @@
+{
+  "translation": { "id": "BSB" },
+  "book": { "id": "JHN", "name": "John", "commonName": "John" },
+  "chapter": {
+    "number": 2,
+    "content": [
+      { "type": "verse", "number": 1, "content": ["On the third day a wedding took place."] }
+    ],
+    "footnotes": []
+  },
+  "nextChapterApiLink": null,
+  "previousChapterApiLink": "/api/BSB/JHN/1.json"
+}

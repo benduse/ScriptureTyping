@@ -1,0 +1,6 @@
+{
+  "translation": { "id": "TST" },
+  "books": [
+    { "id": "JHN", "name": "John", "commonName": "John", "order": 43, "numberOfChapters": 1 }
+  ]
+}
