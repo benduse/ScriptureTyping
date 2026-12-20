@@ -99,3 +99,21 @@ button { font: inherit; cursor: pointer; }
 
 .foot { color: var(--muted); font-size: 14px; margin: 32px 0; }
 .foot a { color: inherit; }
+
+/* ---------- React version: navigation and pages ---------- */
+.nav { display: flex; flex-wrap: wrap; gap: 4px; }
+.nav a {
+  color: #f0d9de; text-decoration: none; border-radius: 8px;
+  min-height: 44px; display: inline-flex; align-items: center; padding: 0 14px;
+}
+.nav a:hover { background: rgb(255 255 255 / 0.08); }
+.nav a.active { background: rgb(255 255 255 / 0.14); color: #fff; box-shadow: inset 0 -3px 0 var(--gold); }
+.page { padding-block: 24px; }
+.page .board { cursor: auto; min-height: 0; }
+.page-title { margin: 0 0 12px; font: 500 clamp(26px, 4vw, 34px)/1.1 Spectral, Georgia, serif; color: var(--cover); }
+:root:not([data-theme=light]) .page-title { color: light-dark(var(--cover), var(--gold)); }
+.muted { color: var(--muted); }
+.pager { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 16px; }
+.pager a, .page a { color: inherit; }
+.stat-grid { display: flex; flex-wrap: wrap; gap: 24px 48px; margin: 8px 0 16px; }
+kbd { font: 14px/1 ui-monospace, monospace; padding: 2px 6px; border-radius: 4px; background: var(--bg); border: 1px solid var(--todo); }
